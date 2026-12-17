@@ -1,0 +1,33 @@
+{
+	"schemaVersion": 1,
+	"id": "telescopezoom",
+	"version": "${version}",
+	"name": "Telescope Zoom",
+	"description": "Hold C to zoom in with the full spyglass experience (zoom, overlay, mouse slowdown and sounds), even without a spyglass in your hand or inventory. Fully client-side.",
+	"authors": [
+		"dzzz25239-lgtm"
+	],
+	"contact": {
+		"homepage": "https://github.com/dzzz25239-lgtm/telescope-zoom",
+		"sources": "https://github.com/dzzz25239-lgtm/telescope-zoom"
+	},
+	"license": "MIT",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"dev.telescopezoom.client.TelescopeZoomClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "telescopezoom.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}
