@@ -7,6 +7,11 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -21,6 +26,11 @@ public final class TelescopeZoomClient implements ClientModInitializer {
 	 * Vanilla spyglass FOV multiplier (see SpyglassItem.FOV_MULTIPLIER).
 	 */
 	public static final float SPYGLASS_ZOOM_MULTIPLIER = 0.1F;
+
+	/**
+	 * How far the block-under-crosshair raycast reaches while zooming.
+	 */
+	private static final double MAX_COORDINATE_DISTANCE = 512.0;
 
 	private static KeyBinding zoomKey;
 	private static boolean zooming;
@@ -68,5 +78,40 @@ public final class TelescopeZoomClient implements ClientModInitializer {
 	 */
 	public static float getZoomMultiplier() {
 		return SPYGLASS_ZOOM_MULTIPLIER;
+	}
+
+	/**
+	 * Casts a long ray through the crosshair to find the block the player is
+	 * looking at through the scope. The ray is much longer than the vanilla
+	 * interaction range so distant blocks can be shared in chat.
+	 *
+	 * @return coordinates formatted for chat, with a trailing space for typing,
+	 *         or {@code null} if no block is targeted
+	 */
+	public static String getTargetBlockCoordinates() {
+		MinecraftClient client = MinecraftClient.getInstance();
+
+		if (client.player == null || client.world == null) {
+			return null;
+		}
+
+		Vec3d start = client.player.getCameraPosVec(1.0F);
+		Vec3d direction = client.player.getRotationVec(1.0F);
+		Vec3d end = start.add(direction.multiply(MAX_COORDINATE_DISTANCE));
+
+		BlockHitResult hit = client.world.raycast(new RaycastContext(
+				start,
+				end,
+				RaycastContext.ShapeType.OUTLINE,
+				RaycastContext.FluidHandling.NONE,
+				client.player
+		));
+
+		if (hit.getType() != HitResult.Type.BLOCK) {
+			return null;
+		}
+
+		BlockPos pos = hit.getBlockPos();
+		return pos.getX() + " " + pos.getY() + " " + pos.getZ() + " ";
 	}
 }
