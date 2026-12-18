@@ -3,7 +3,7 @@
 	"id": "telescopezoom",
 	"version": "${version}",
 	"name": "Telescope Zoom",
-	"description": "Hold C to zoom in with the full spyglass experience (zoom, overlay, mouse slowdown and sounds), even without a spyglass in your hand or inventory. Press T while zooming to open chat with the coordinates of the block you are looking at. Fully client-side.",
+	"description": "Hold C to zoom in with the full spyglass experience (zoom, overlay, mouse slowdown and sounds), even without a spyglass in your hand or inventory. Press T while zooming to open chat with the name and coordinates of a targeted mob or player, or the coordinates of a targeted block. Fully client-side.",
 	"authors": [
 		"dzzz25239-lgtm"
 	],

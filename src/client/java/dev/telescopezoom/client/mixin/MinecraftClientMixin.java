@@ -17,12 +17,12 @@ public abstract class MinecraftClientMixin {
 					target = "Lnet/minecraft/client/gui/hud/ChatHud;setClientScreen(Lnet/minecraft/client/gui/hud/ChatHud$ChatMethod;Lnet/minecraft/client/gui/screen/ChatScreen$Factory;)V"
 			)
 	)
-	private void telescopezoom$openChatWithCoordinates(ChatHud chatHud, ChatHud.ChatMethod method, ChatScreen.Factory<?> factory) {
+	private void telescopezoom$openChatWithTarget(ChatHud chatHud, ChatHud.ChatMethod method, ChatScreen.Factory<?> factory) {
 		if (method == ChatHud.ChatMethod.MESSAGE && TelescopeZoomClient.isZooming()) {
-			String coordinates = TelescopeZoomClient.getTargetBlockCoordinates();
+			String target = TelescopeZoomClient.getTargetChatText();
 
-			if (coordinates != null) {
-				chatHud.setClientScreen(method, (text, draft) -> new ChatScreen(coordinates, false));
+			if (target != null) {
+				chatHud.setClientScreen(method, (text, draft) -> new ChatScreen(target, false));
 				return;
 			}
 		}

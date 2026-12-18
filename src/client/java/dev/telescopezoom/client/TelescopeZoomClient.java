@@ -6,10 +6,15 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import org.lwjgl.glfw.GLFW;
@@ -28,9 +33,9 @@ public final class TelescopeZoomClient implements ClientModInitializer {
 	public static final float SPYGLASS_ZOOM_MULTIPLIER = 0.1F;
 
 	/**
-	 * How far the block-under-crosshair raycast reaches while zooming.
+	 * How far the target-under-crosshair raycasts reach while zooming.
 	 */
-	private static final double MAX_COORDINATE_DISTANCE = 512.0;
+	private static final double MAX_TARGET_DISTANCE = 512.0;
 
 	private static KeyBinding zoomKey;
 	private static boolean zooming;
@@ -81,14 +86,16 @@ public final class TelescopeZoomClient implements ClientModInitializer {
 	}
 
 	/**
-	 * Casts a long ray through the crosshair to find the block the player is
-	 * looking at through the scope. The ray is much longer than the vanilla
-	 * interaction range so distant blocks can be shared in chat.
+	 * Casts long rays through the crosshair to find what the player is looking
+	 * at through the scope. Living entities (mobs and players) win when they are
+	 * closer than the targeted block; otherwise the block coordinates are used.
+	 * The rays are much longer than the vanilla interaction range so distant
+	 * targets can be shared in chat.
 	 *
-	 * @return coordinates formatted for chat, with a trailing space for typing,
-	 *         or {@code null} if no block is targeted
+	 * @return the target formatted for chat, with a trailing space for typing,
+	 *         or {@code null} if neither a living entity nor a block is targeted
 	 */
-	public static String getTargetBlockCoordinates() {
+	public static String getTargetChatText() {
 		MinecraftClient client = MinecraftClient.getInstance();
 
 		if (client.player == null || client.world == null) {
@@ -97,9 +104,9 @@ public final class TelescopeZoomClient implements ClientModInitializer {
 
 		Vec3d start = client.player.getCameraPosVec(1.0F);
 		Vec3d direction = client.player.getRotationVec(1.0F);
-		Vec3d end = start.add(direction.multiply(MAX_COORDINATE_DISTANCE));
+		Vec3d end = start.add(direction.multiply(MAX_TARGET_DISTANCE));
 
-		BlockHitResult hit = client.world.raycast(new RaycastContext(
+		BlockHitResult blockHit = client.world.raycast(new RaycastContext(
 				start,
 				end,
 				RaycastContext.ShapeType.OUTLINE,
@@ -107,11 +114,41 @@ public final class TelescopeZoomClient implements ClientModInitializer {
 				client.player
 		));
 
-		if (hit.getType() != HitResult.Type.BLOCK) {
+		Box searchBox = client.player.getBoundingBox()
+				.stretch(direction.multiply(MAX_TARGET_DISTANCE))
+				.expand(1.0, 1.0, 1.0);
+		EntityHitResult entityHit = ProjectileUtil.raycast(
+				client.player,
+				start,
+				end,
+				searchBox,
+				entity -> entity != client.player
+						&& entity instanceof LivingEntity
+						&& !entity.isSpectator()
+						&& entity.isAlive(),
+				MAX_TARGET_DISTANCE * MAX_TARGET_DISTANCE
+		);
+
+		if (entityHit != null) {
+			double entityDistanceSquared = start.squaredDistanceTo(entityHit.getPos());
+			boolean blockIsCloser = blockHit.getType() == HitResult.Type.BLOCK
+					&& start.squaredDistanceTo(blockHit.getPos()) < entityDistanceSquared;
+
+			if (!blockIsCloser) {
+				return formatEntityTarget(entityHit.getEntity());
+			}
+		}
+
+		if (blockHit.getType() != HitResult.Type.BLOCK) {
 			return null;
 		}
 
-		BlockPos pos = hit.getBlockPos();
+		BlockPos pos = blockHit.getBlockPos();
 		return pos.getX() + " " + pos.getY() + " " + pos.getZ() + " ";
+	}
+
+	private static String formatEntityTarget(Entity entity) {
+		BlockPos pos = entity.getBlockPos();
+		return entity.getStringifiedName() + " " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " ";
 	}
 }
