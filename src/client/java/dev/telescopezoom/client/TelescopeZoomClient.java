@@ -33,12 +33,25 @@ public final class TelescopeZoomClient implements ClientModInitializer {
 	public static final float SPYGLASS_ZOOM_MULTIPLIER = 0.1F;
 
 	/**
+	 * Limits for adjusting the zoom with the mouse wheel: 0.02 is 50x
+	 * magnification, 1.0 is the normal (unzoomed) field of view.
+	 */
+	private static final float MIN_ZOOM_MULTIPLIER = 0.02F;
+	private static final float MAX_ZOOM_MULTIPLIER = 1.0F;
+
+	/**
+	 * Multiplicative change of the FOV multiplier per mouse wheel notch.
+	 */
+	private static final double ZOOM_SCROLL_STEP = 1.15;
+
+	/**
 	 * How far the target-under-crosshair raycasts reach while zooming.
 	 */
 	private static final double MAX_TARGET_DISTANCE = 512.0;
 
 	private static KeyBinding zoomKey;
 	private static boolean zooming;
+	private static float zoomMultiplier = SPYGLASS_ZOOM_MULTIPLIER;
 
 	@Override
 	public void onInitializeClient() {
@@ -61,6 +74,7 @@ public final class TelescopeZoomClient implements ClientModInitializer {
 
 		if (canZoom && !zooming) {
 			zooming = true;
+			zoomMultiplier = SPYGLASS_ZOOM_MULTIPLIER;
 			client.player.playSound(SoundEvents.ITEM_SPYGLASS_USE, 1.0F, 1.0F);
 		} else if (!canZoom && zooming) {
 			zooming = false;
@@ -82,7 +96,28 @@ public final class TelescopeZoomClient implements ClientModInitializer {
 	 * @return the FOV multiplier applied while zooming
 	 */
 	public static float getZoomMultiplier() {
-		return SPYGLASS_ZOOM_MULTIPLIER;
+		return zooming ? zoomMultiplier : SPYGLASS_ZOOM_MULTIPLIER;
+	}
+
+	/**
+	 * Adjusts the current zoom with the mouse wheel. Positive values (wheel up)
+	 * zoom in, negative values (wheel down) zoom out.
+	 *
+	 * @param verticalScroll the vertical mouse wheel scroll amount
+	 * @return whether the scroll was handled by the active zoom
+	 */
+	public static boolean adjustZoom(double verticalScroll) {
+		if (!zooming || verticalScroll == 0.0) {
+			return false;
+		}
+
+		double scroll = Math.max(-10.0, Math.min(10.0, verticalScroll));
+		double factor = Math.pow(ZOOM_SCROLL_STEP, scroll);
+		zoomMultiplier = (float) Math.max(
+				MIN_ZOOM_MULTIPLIER,
+				Math.min(MAX_ZOOM_MULTIPLIER, zoomMultiplier / factor)
+		);
+		return true;
 	}
 
 	/**
