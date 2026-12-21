@@ -49,9 +49,15 @@ public final class TelescopeZoomClient implements ClientModInitializer {
 	 */
 	private static final double MAX_TARGET_DISTANCE = 512.0;
 
+	/**
+	 * Opacity applied to HUD elements while zooming.
+	 */
+	private static final float HUD_OPACITY = 0.75F;
+
 	private static KeyBinding zoomKey;
 	private static boolean zooming;
 	private static float zoomMultiplier = SPYGLASS_ZOOM_MULTIPLIER;
+	private static boolean renderingHudElements;
 
 	@Override
 	public void onInitializeClient() {
@@ -97,6 +103,31 @@ public final class TelescopeZoomClient implements ClientModInitializer {
 	 */
 	public static float getZoomMultiplier() {
 		return zooming ? zoomMultiplier : SPYGLASS_ZOOM_MULTIPLIER;
+	}
+
+	/**
+	 * Marks whether GUI elements are currently collecting their vertices.
+	 * Used to limit HUD transparency to GUI rendering only.
+	 */
+	public static void setRenderingHudElements(boolean rendering) {
+		renderingHudElements = rendering;
+	}
+
+	/**
+	 * Multiplies the alpha channel of a HUD vertex color while zooming so the
+	 * hotbar and other HUD elements become slightly transparent.
+	 *
+	 * @param argb the original ARGB color
+	 * @return the color with its alpha scaled while zooming
+	 */
+	public static int applyHudOpacity(int argb) {
+		if (!zooming || !renderingHudElements) {
+			return argb;
+		}
+
+		int alpha = argb >>> 24;
+		int scaledAlpha = Math.round(alpha * HUD_OPACITY);
+		return (scaledAlpha << 24) | (argb & 0x00FFFFFF);
 	}
 
 	/**
