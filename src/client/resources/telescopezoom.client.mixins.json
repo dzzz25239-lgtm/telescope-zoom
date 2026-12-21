@@ -5,6 +5,7 @@
 	"client": [
 		"AbstractClientPlayerEntityMixin",
 		"BufferBuilderMixin",
+		"GameRendererMixin",
 		"GuiRendererMixin",
 		"HeldItemRendererMixin",
 		"InGameHudMixin",
