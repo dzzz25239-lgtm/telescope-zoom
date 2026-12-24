@@ -3,6 +3,7 @@ package dev.telescopezoom.client;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.render.state.SimpleGuiElementRenderState;
 import net.minecraft.client.option.KeyBinding;
@@ -19,9 +20,17 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.Properties;
 import java.util.Set;
 
 /**
@@ -31,6 +40,10 @@ import java.util.Set;
  */
 public final class TelescopeZoomClient implements ClientModInitializer {
 	public static final String MOD_ID = "telescopezoom";
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+	private static final String CONFIG_FILE_NAME = "telescope-zoom.properties";
+	private static final String NORMAL_HUD_PROPERTY = "restoreNormalHud";
 
 	/**
 	 * Vanilla spyglass FOV multiplier (see SpyglassItem.FOV_MULTIPLIER).
@@ -72,6 +85,8 @@ public final class TelescopeZoomClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		loadConfig();
+
 		zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 				"key.telescopezoom.zoom",
 				InputUtil.Type.KEYSYM,
@@ -98,11 +113,9 @@ public final class TelescopeZoomClient implements ClientModInitializer {
 		if (canZoom && !zooming) {
 			zooming = true;
 			zoomMultiplier = SPYGLASS_ZOOM_MULTIPLIER;
-			restoreNormalHud = false;
 			client.player.playSound(SoundEvents.ITEM_SPYGLASS_USE, 1.0F, 1.0F);
 		} else if (!canZoom && zooming) {
 			zooming = false;
-			restoreNormalHud = false;
 
 			if (client.player != null && !client.player.isUsingSpyglass()) {
 				client.player.playSound(SoundEvents.ITEM_SPYGLASS_STOP_USING, 1.0F, 1.0F);
@@ -111,6 +124,48 @@ public final class TelescopeZoomClient implements ClientModInitializer {
 
 		if (zooming && restoreHudKey.wasPressed()) {
 			restoreNormalHud = !restoreNormalHud;
+			saveConfig();
+		}
+	}
+
+	private static Path getConfigPath() {
+		return FabricLoader.getInstance().getConfigDir().resolve(CONFIG_FILE_NAME);
+	}
+
+	private static void loadConfig() {
+		Path path = getConfigPath();
+
+		if (!Files.isRegularFile(path)) {
+			return;
+		}
+
+		Properties properties = new Properties();
+
+		try (Reader reader = Files.newBufferedReader(path)) {
+			properties.load(reader);
+			restoreNormalHud = Boolean.parseBoolean(properties.getProperty(NORMAL_HUD_PROPERTY, "false"));
+		} catch (IOException exception) {
+			LOGGER.warn("Failed to load config from {}", path, exception);
+		}
+	}
+
+	private static void saveConfig() {
+		Path path = getConfigPath();
+		Properties properties = new Properties();
+		properties.setProperty(NORMAL_HUD_PROPERTY, Boolean.toString(restoreNormalHud));
+
+		try {
+			Path parent = path.getParent();
+
+			if (parent != null) {
+				Files.createDirectories(parent);
+			}
+
+			try (Writer writer = Files.newBufferedWriter(path)) {
+				properties.store(writer, "Telescope Zoom client settings");
+			}
+		} catch (IOException exception) {
+			LOGGER.warn("Failed to save config to {}", path, exception);
 		}
 	}
 

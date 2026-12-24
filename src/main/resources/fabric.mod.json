@@ -3,7 +3,7 @@
 	"id": "telescopezoom",
 	"version": "${version}",
 	"name": "Telescope Zoom",
-	"description": "Hold C to zoom in with the full spyglass experience (zoom, overlay, mouse slowdown and sounds), even without a spyglass in your hand or inventory. Scroll the mouse wheel while zooming to zoom in and out. Press T while zooming to open chat with the name and coordinates of a targeted mob or player, or the coordinates of a targeted block. First-person hands and held items are hidden completely while zooming, and the hotbar and other HUD elements become slightly transparent. Press H (rebindable) while zooming to restore normal opacity for the rest of the HUD while the hotbar stays transparent. Fully client-side.",
+	"description": "Hold C to zoom in with the full spyglass experience (zoom, overlay, mouse slowdown and sounds), even without a spyglass in your hand or inventory. Scroll the mouse wheel while zooming to zoom in and out. Press T while zooming to open chat with the name and coordinates of a targeted mob or player, or the coordinates of a targeted block. First-person hands and held items are hidden completely while zooming, and the hotbar and other HUD elements become slightly transparent. Press H (rebindable) while zooming to restore normal opacity for the rest of the HUD while the hotbar stays transparent; the selected mode is saved between zoom sessions and game launches. Fully client-side.",
 	"authors": [
 		"dzzz25239-lgtm"
 	],
