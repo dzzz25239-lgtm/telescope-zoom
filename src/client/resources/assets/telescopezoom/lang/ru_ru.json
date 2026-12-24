@@ -1,3 +1,4 @@
 {
-	"key.telescopezoom.zoom": "Приближение (подзорная труба)"
+	"key.telescopezoom.zoom": "Приближение (подзорная труба)",
+	"key.telescopezoom.normal_hud": "Обычная непрозрачность HUD при приближении (хотбар остаётся прозрачным)"
 }

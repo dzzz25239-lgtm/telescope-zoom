@@ -1,3 +1,4 @@
 {
-	"key.telescopezoom.zoom": "Telescope Zoom (hold)"
+	"key.telescopezoom.zoom": "Telescope Zoom (hold)",
+	"key.telescopezoom.normal_hud": "Toggle opaque HUD while zooming (hotbar stays transparent)"
 }

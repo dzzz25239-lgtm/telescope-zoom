@@ -4,6 +4,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.render.state.SimpleGuiElementRenderState;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.Entity;
@@ -18,6 +19,10 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import org.lwjgl.glfw.GLFW;
+
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
 
 /**
  * Client-only spyglass zoom. Holding the zoom key (C by default) applies the
@@ -55,9 +60,15 @@ public final class TelescopeZoomClient implements ClientModInitializer {
 	private static final float HUD_OPACITY = 0.75F;
 
 	private static KeyBinding zoomKey;
+	private static KeyBinding restoreHudKey;
 	private static boolean zooming;
 	private static float zoomMultiplier = SPYGLASS_ZOOM_MULTIPLIER;
+	private static boolean restoreNormalHud;
 	private static boolean renderingHudElements;
+	private static boolean renderingHotbarElement;
+	private static boolean renderingHotbarHud;
+	private static final Set<SimpleGuiElementRenderState> HOTBAR_ELEMENTS =
+			Collections.newSetFromMap(new IdentityHashMap<>());
 
 	@Override
 	public void onInitializeClient() {
@@ -65,6 +76,12 @@ public final class TelescopeZoomClient implements ClientModInitializer {
 				"key.telescopezoom.zoom",
 				InputUtil.Type.KEYSYM,
 				GLFW.GLFW_KEY_C,
+				KeyBinding.Category.MISC
+		));
+		restoreHudKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+				"key.telescopezoom.normal_hud",
+				InputUtil.Type.KEYSYM,
+				GLFW.GLFW_KEY_H,
 				KeyBinding.Category.MISC
 		));
 
@@ -81,13 +98,19 @@ public final class TelescopeZoomClient implements ClientModInitializer {
 		if (canZoom && !zooming) {
 			zooming = true;
 			zoomMultiplier = SPYGLASS_ZOOM_MULTIPLIER;
+			restoreNormalHud = false;
 			client.player.playSound(SoundEvents.ITEM_SPYGLASS_USE, 1.0F, 1.0F);
 		} else if (!canZoom && zooming) {
 			zooming = false;
+			restoreNormalHud = false;
 
 			if (client.player != null && !client.player.isUsingSpyglass()) {
 				client.player.playSound(SoundEvents.ITEM_SPYGLASS_STOP_USING, 1.0F, 1.0F);
 			}
+		}
+
+		if (zooming && restoreHudKey.wasPressed()) {
+			restoreNormalHud = !restoreNormalHud;
 		}
 	}
 
@@ -114,14 +137,51 @@ public final class TelescopeZoomClient implements ClientModInitializer {
 	}
 
 	/**
+	 * Marks whether the simple GUI element currently being prepared belongs to
+	 * the hotbar.
+	 */
+	public static void setRenderingHotbarElement(boolean rendering) {
+		renderingHotbarElement = rendering;
+	}
+
+	/**
+	 * Marks whether the hotbar HUD is currently creating GUI render states.
+	 */
+	public static void setRenderingHotbarHud(boolean rendering) {
+		renderingHotbarHud = rendering;
+	}
+
+	/**
+	 * Remembers a simple GUI element created while rendering the hotbar.
+	 */
+	public static void markHotbarElement(SimpleGuiElementRenderState state) {
+		if (renderingHotbarHud) {
+			HOTBAR_ELEMENTS.add(state);
+		}
+	}
+
+	/**
+	 * Checks and forgets whether a simple GUI element belongs to the hotbar.
+	 */
+	public static boolean takeHotbarElement(SimpleGuiElementRenderState state) {
+		return HOTBAR_ELEMENTS.remove(state);
+	}
+
+	/**
 	 * Multiplies the alpha channel of a HUD vertex color while zooming so the
-	 * hotbar and other HUD elements become slightly transparent.
+	 * hotbar and other HUD elements become slightly transparent. When the new
+	 * toggle key is active, only the hotbar stays transparent while the rest of
+	 * the HUD is drawn at normal opacity.
 	 *
 	 * @param argb the original ARGB color
 	 * @return the color with its alpha scaled while zooming
 	 */
 	public static int applyHudOpacity(int argb) {
 		if (!zooming || !renderingHudElements) {
+			return argb;
+		}
+
+		if (restoreNormalHud && !renderingHotbarElement) {
 			return argb;
 		}
 

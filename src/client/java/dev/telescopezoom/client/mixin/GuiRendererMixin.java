@@ -13,10 +13,12 @@ public abstract class GuiRendererMixin {
 	@Inject(method = "prepareSimpleElement(Lnet/minecraft/client/gui/render/state/SimpleGuiElementRenderState;)V", at = @At("HEAD"))
 	private void telescopezoom$beginHudOpacity(SimpleGuiElementRenderState state, CallbackInfo ci) {
 		TelescopeZoomClient.setRenderingHudElements(true);
+		TelescopeZoomClient.setRenderingHotbarElement(TelescopeZoomClient.takeHotbarElement(state));
 	}
 
 	@Inject(method = "prepareSimpleElement(Lnet/minecraft/client/gui/render/state/SimpleGuiElementRenderState;)V", at = @At("RETURN"))
 	private void telescopezoom$endHudOpacity(SimpleGuiElementRenderState state, CallbackInfo ci) {
 		TelescopeZoomClient.setRenderingHudElements(false);
+		TelescopeZoomClient.setRenderingHotbarElement(false);
 	}
 }
